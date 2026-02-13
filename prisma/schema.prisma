@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── CORE BUSINESS MODELS ──────────────────────────────────
+
+model Studio {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  description  String
+  imageUrl     String
+  logoUrl      String
+  website      String
+  phone        String?
+  email        String?
+
+  // Location
+  address      String
+  neighborhood String
+  city         String   @default("New York")
+  state        String   @default("NY")
+  zipCode      String
+  latitude     Float
+  longitude    Float
+
+  // Metadata
+  rating       Float    @default(0)
+  reviewCount  Int      @default(0)
+  priceRange   Int      @default(2)
+  amenities    String?
+  isPopular    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  classes      FitnessClass[]
+  instructors  Instructor[]
+}
+
+model Instructor {
+  id           String   @id @default(cuid())
+  name         String
+  bio          String?
+  imageUrl     String?
+  specialties  String?
+  rating       Float    @default(0)
+  studioId     String
+  studio       Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  classes      FitnessClass[]
+}
+
+model FitnessClass {
+  id            String   @id @default(cuid())
+  name          String
+  description   String
+  classType     String
+  imageUrl      String?
+
+  // Schedule
+  startTime     DateTime
+  endTime       DateTime
+  durationMin   Int
+
+  // Capacity & Availability
+  totalSpots    Int
+  spotsLeft     Int
+
+  // Pricing
+  price         Float
+
+  // Difficulty & Tags
+  difficulty    String   @default("all")
+  tags          String?
+  intensity     Int      @default(3)
+
+  // Trending/Popular
+  bookingCount  Int      @default(0)
+  isTrending    Boolean  @default(false)
+  isFeatured    Boolean  @default(false)
+
+  // Relations
+  studioId      String
+  studio        Studio       @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  instructorId  String
+  instructor    Instructor   @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+
+  favorites     Favorite[]
+  bookings      Booking[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([classType])
+  @@index([startTime])
+  @@index([studioId])
+  @@index([isTrending])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  classId   String
+  createdAt DateTime @default(now())
+
+  class     FitnessClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classId])
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  userId    String
+  classId   String
+  status    String   @default("confirmed")
+  bookedAt  DateTime @default(now())
+
+  class     FitnessClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classId])
+}
